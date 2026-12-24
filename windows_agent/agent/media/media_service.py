@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -19,7 +20,7 @@ from agent.media.media_models import (
     RecordingStatusOut,
     StorageUsageOut,
 )
-from agent.media.media_storage import MediaStorage, MediaStorageError
+from agent.media.media_storage import MediaStorage, MediaStorageError, MediaUnsupportedError
 from agent.media.screen_recording_manager import RecordingSession, ScreenRecordingManager
 from agent.media.screenshot_manager import ScreenshotManager
 from agent.security.crypto import verify_ed25519_signature
@@ -162,6 +163,8 @@ class MediaService:
         max_width: int = 1920,
         max_height: int = 1080,
     ) -> RecordingStatusOut:
+        if sys.platform != "win32":
+            raise MediaUnsupportedError("Windows screen recording is not supported on this platform")
         sess = self.recordings.request_recording(
             device_id=device_id,
             device_name=device_name,

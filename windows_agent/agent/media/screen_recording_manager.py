@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import threading
 import time
 import uuid
@@ -13,12 +14,16 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Callable, Optional
 
-import av
 from PIL import Image, ImageGrab
 
 from agent.input.keyboard_controller import Win32KeyboardDriver
 from agent.logging_setup import get_logger
-from agent.media.media_storage import MediaStorage, MediaStorageError, sha256_file
+from agent.media.media_storage import (
+    MediaStorage,
+    MediaStorageError,
+    MediaUnsupportedError,
+    sha256_file,
+)
 
 logger = get_logger("media.recording")
 
@@ -194,6 +199,11 @@ class ScreenRecordingManager:
         frame_idx = 0
         interval = 1.0 / max(1, sess.fps)
         try:
+            try:
+                import av  # type: ignore[import-not-found]
+            except ImportError as exc:
+                raise MediaUnsupportedError("PyAV screen recording is not available on this host") from exc
+
             first_img = self._grab_fn()
             try:
                 src_w, src_h = first_img.size

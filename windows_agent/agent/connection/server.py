@@ -49,7 +49,7 @@ from agent.media.media_models import (
     ScreenshotRequest,
 )
 from agent.media.media_service import MediaService
-from agent.media.media_storage import MediaStorageError
+from agent.media.media_storage import MediaStorageError, MediaUnsupportedError
 from agent.stream.manager import ScreenStreamManager, StreamManagerError
 from agent.terminal.terminal_manager import TerminalManager
 from agent.terminal.terminal_models import (
@@ -1087,6 +1087,13 @@ def create_app(runtime: AgentRuntime) -> FastAPI:
             "protocol_version": PROTOCOL_VERSION,
             "queue": queue.model_dump(),
         }
+
+    @app.exception_handler(MediaUnsupportedError)
+    async def media_unsupported_error_handler(_: Request, exc: MediaUnsupportedError) -> JSONResponse:
+        return JSONResponse(
+            status_code=501,
+            content={"error": {"code": "NOT_IMPLEMENTED", "message": str(exc)}},
+        )
 
     @app.exception_handler(MediaStorageError)
     async def media_storage_error_handler(_: Request, exc: MediaStorageError) -> JSONResponse:

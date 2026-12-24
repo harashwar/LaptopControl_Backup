@@ -15,6 +15,10 @@ class MediaStorageError(Exception):
     """Raised when media storage validation or file access fails."""
 
 
+class MediaUnsupportedError(MediaStorageError):
+    """Raised when Windows-only media capture/recording is invoked on a non-Windows host."""
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:

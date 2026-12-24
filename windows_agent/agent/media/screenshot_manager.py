@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -10,7 +11,12 @@ from typing import Callable, Optional
 from PIL import Image, ImageGrab
 
 from agent.input.keyboard_controller import Win32KeyboardDriver
-from agent.media.media_storage import MediaStorage, MediaStorageError, sha256_file
+from agent.media.media_storage import (
+    MediaStorage,
+    MediaStorageError,
+    MediaUnsupportedError,
+    sha256_file,
+)
 
 
 @dataclass(frozen=True)
@@ -37,10 +43,13 @@ class ScreenshotManager:
         secure_desktop_fn: Optional[Callable[[], bool]] = None,
     ) -> None:
         self._storage = storage
+        self._has_custom_grab = grab_fn is not None
         self._grab_fn = grab_fn or (lambda: ImageGrab.grab(all_screens=False))
         self._secure_desktop_fn = secure_desktop_fn or Win32KeyboardDriver().is_secure_desktop
 
     def capture(self, *, fmt: str = "jpeg", quality: int = 88) -> CapturedScreenshot:
+        if sys.platform != "win32" and not self._has_custom_grab:
+            raise MediaUnsupportedError("Windows screenshot capture is not supported on this platform")
         if self._secure_desktop_fn():
             raise MediaStorageError("Cannot capture Windows secure/UAC desktop")
 
