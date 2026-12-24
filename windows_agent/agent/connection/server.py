@@ -36,7 +36,7 @@ from agent.file_manager.file_service import FileService
 from agent.input.input_manager import InputControlManager, InputManagerError
 from agent.system_control.system_models import MediaControlRequest, SetVolumeRequest
 from agent.system_control.system_service import SystemService
-from agent.system_control.volume_manager import VolumeError
+from agent.system_control.volume_manager import UnsupportedPlatformError, VolumeError
 from agent.input.input_models import ControlSessionResponse
 from agent.logging_setup import configure_logging, get_logger
 from agent.sync.sync_engine import SyncEngine
@@ -1629,6 +1629,8 @@ def create_app(runtime: AgentRuntime) -> FastAPI:
                 is_muted=body.is_muted,
             )
             return {"protocol_version": PROTOCOL_VERSION, **volume.model_dump()}
+        except UnsupportedPlatformError as exc:
+            raise HTTPException(status_code=501, detail={"code": "NOT_IMPLEMENTED", "message": str(exc)}) from exc
         except VolumeError as exc:
             raise HTTPException(status_code=503, detail={"code": "VOLUME_UNAVAILABLE", "message": str(exc)}) from exc
 
@@ -1640,6 +1642,8 @@ def create_app(runtime: AgentRuntime) -> FastAPI:
         try:
             res = runtime.system_service.send_media_action(device.id, body.action)
             return {"protocol_version": PROTOCOL_VERSION, **res.model_dump()}
+        except UnsupportedPlatformError as exc:
+            raise HTTPException(status_code=501, detail={"code": "NOT_IMPLEMENTED", "message": str(exc)}) from exc
         except VolumeError as exc:
             raise HTTPException(status_code=400, detail={"code": "MEDIA_ACTION_FAILED", "message": str(exc)}) from exc
 
