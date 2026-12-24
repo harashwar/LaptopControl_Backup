@@ -1,0 +1,34 @@
+# LaptopControl — GitHub Exclude List (32 entries)
+
+- .env
+- .env.example
+- android_app/.backup_before_scaffolding/
+- android_app/.dart_tool/
+- android_app/.idea/
+- android_app/build/
+- android_app/laptop_control.iml
+- android_app/android/.gradle/
+- android_app/android/.kotlin/
+- android_app/android/build/
+- android_app/android/laptop_control_android.iml
+- android_app/android/local.properties
+- windows_agent/.pytest_cache/
+- windows_agent/__pycache__/
+- windows_agent/agent/__pycache__/
+- windows_agent/agent/antigravity/__pycache__/
+- windows_agent/agent/apps/__pycache__/
+- windows_agent/agent/connection/__pycache__/
+- windows_agent/agent/database/__pycache__/
+- windows_agent/agent/discovery/__pycache__/
+- windows_agent/agent/file_manager/__pycache__/
+- windows_agent/agent/input/__pycache__/
+- windows_agent/agent/media/__pycache__/
+- windows_agent/agent/pairing/__pycache__/
+- windows_agent/agent/security/__pycache__/
+- windows_agent/agent/stream/__pycache__/
+- windows_agent/agent/sync/__pycache__/
+- windows_agent/agent/system/__pycache__/
+- windows_agent/agent/system_control/__pycache__/
+- windows_agent/agent/terminal/__pycache__/
+- windows_agent/agent/ui/__pycache__/
+- windows_agent/tests/__pycache__/

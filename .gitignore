@@ -1,0 +1,36 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Local SQLite Databases & Transfers
+*.db
+*.db-wal
+*.db-shm
+file_transfers_tmp/
+
+# Flutter / Android Build Artifacts & IDE
+android_app/.backup_before_scaffolding/
+android_app/.dart_tool/
+android_app/.idea/
+android_app/build/
+android_app/android/.gradle/
+android_app/android/.kotlin/
+android_app/android/build/
+android_app/android/local.properties
+*.apk
+*.aab
+*.iml

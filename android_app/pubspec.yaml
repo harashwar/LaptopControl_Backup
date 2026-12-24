@@ -1,0 +1,25 @@
+name: laptop_control
+description: Remote Laptop Management & Development Automation Android client (Phase 1).
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  web_socket_channel: ^3.0.1
+  cryptography: ^2.7.0
+  flutter_secure_storage: ^9.2.2
+  mobile_scanner: ^6.0.2
+  bonsoir: ^5.1.10
+  uuid: ^4.5.1
+  video_player: ^2.14.1
+  path_provider: ^2.1.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

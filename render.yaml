@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: laptopcontrol-api
+    runtime: python
+    rootDir: windows_agent
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn asgi:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: LAPTOPCONTROL_ENV
+        value: production
+      - key: LAPTOPCONTROL_HOST
+        value: 0.0.0.0
+      - key: LAPTOPCONTROL_DB_BACKEND
+        value: mongodb
+      - key: MONGODB_DB_NAME
+        value: laptopcontrol
+      - key: LAPTOPCONTROL_LOG_LEVEL
+        value: INFO
+      - key: MONGODB_URI
+        sync: false
+      - key: LAPTOPCONTROL_CORS_ORIGINS
+        sync: false
