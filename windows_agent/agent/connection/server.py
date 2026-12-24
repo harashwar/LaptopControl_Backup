@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +23,13 @@ from agent.apps.manager import ApplicationManager, ApplicationManagerError
 from agent.config import AgentConfig
 from agent.connection.ws_manager import WebSocketSessionManager
 from agent.database.mongo_client import MongoDatabaseManager
+from agent.database.mongo_repositories import (
+    MongoConnectionEventRepository,
+    MongoDeviceRepository,
+    MongoPairingRepository,
+    MongoSessionRepository,
+    MongoSettingsRepository,
+)
 from agent.file_manager.file_access_policy import FileSecurityError
 from agent.file_manager.file_models import (
     CopyMoveRequest,
@@ -165,14 +172,51 @@ class AgentRuntime:
     agent_id: str
 
     @classmethod
-    def create(cls, config: Optional[AgentConfig] = None) -> "AgentRuntime":
+    def create(
+        cls,
+        config: Optional[AgentConfig] = None,
+        *,
+        mongo_manager: Optional[MongoDatabaseManager] = None,
+    ) -> "AgentRuntime":
         cfg = config or AgentConfig()
         db = Database(cfg.db_path)
-        settings_repo = SettingsRepository(db)
-        device_repo = DeviceRepository(db)
-        pairing_repo = PairingRepository(db)
-        session_repo = SessionRepository(db)
-        event_repo = ConnectionEventRepository(db)
+
+        resolved_mongo = mongo_manager
+        if resolved_mongo is None and cfg.mongodb_uri:
+            resolved_mongo = MongoDatabaseManager(uri=cfg.mongodb_uri, db_name=cfg.mongodb_db_name)
+
+        if cfg.db_backend == "mongodb" and resolved_mongo is not None and resolved_mongo.is_configured:
+            try:
+                mongo_db = resolved_mongo.db
+                try:
+                    resolved_mongo.ensure_indexes()
+                except Exception as exc:
+                    logger.warning(
+                        "MongoDB index init deferred (offline/unreachable)",
+                        extra={"extra_data": {"error": type(exc).__name__}},
+                    )
+                settings_repo: Any = MongoSettingsRepository(mongo_db)
+                device_repo: Any = MongoDeviceRepository(mongo_db)
+                pairing_repo: Any = MongoPairingRepository(mongo_db)
+                session_repo: Any = MongoSessionRepository(mongo_db)
+                event_repo: Any = MongoConnectionEventRepository(mongo_db)
+            except Exception as exc:
+                logger.warning(
+                    "MongoDB auth store unavailable; falling back to SQLite",
+                    extra={"extra_data": {"error": type(exc).__name__}},
+                )
+                settings_repo = SettingsRepository(db)
+                device_repo = DeviceRepository(db)
+                pairing_repo = PairingRepository(db)
+                session_repo = SessionRepository(db)
+                event_repo = ConnectionEventRepository(db)
+        else:
+            settings_repo = SettingsRepository(db)
+            device_repo = DeviceRepository(db)
+            pairing_repo = PairingRepository(db)
+            session_repo = SessionRepository(db)
+            event_repo = ConnectionEventRepository(db)
+
         app_repo = ApplicationRepository(db)
         agent_id = settings_repo.get_or_create_agent_id()
 
@@ -212,14 +256,15 @@ class AgentRuntime:
         )
         file_service = FileService(db=db)
         system_service = SystemService(db=db)
-        mongo_manager: Optional[MongoDatabaseManager] = None
-        if cfg.mongodb_uri:
-            mongo_manager = MongoDatabaseManager(uri=cfg.mongodb_uri, db_name=cfg.mongodb_db_name)
+        if resolved_mongo is not None and cfg.db_backend != "mongodb":
             try:
-                mongo_manager.ensure_indexes()
+                resolved_mongo.ensure_indexes()
             except Exception as exc:
-                logger.warning("MongoDB index init deferred (offline/unreachable)", extra={"extra_data": {"error": type(exc).__name__}})
-        sync_engine = SyncEngine(db=db, mongo_manager=mongo_manager, agent_id=agent_id)
+                logger.warning(
+                    "MongoDB index init deferred (offline/unreachable)",
+                    extra={"extra_data": {"error": type(exc).__name__}},
+                )
+        sync_engine = SyncEngine(db=db, mongo_manager=resolved_mongo, agent_id=agent_id)
 
         def _on_ws_session_ended(ws_sess_id: str, reason: str) -> None:
             stream_manager.stop_for_ws_session(ws_sess_id, reason=reason)
@@ -293,7 +338,7 @@ class AgentRuntime:
             file_service=file_service,
             system_service=system_service,
             sync_engine=sync_engine,
-            mongo_manager=mongo_manager,
+            mongo_manager=resolved_mongo,
             pair_rate_limiter=pair_limiter,
             pair_status_rate_limiter=pair_status_limiter,
             agent_id=agent_id,
